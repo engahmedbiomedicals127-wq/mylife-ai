@@ -1,0 +1,191 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyLife AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f2ff;color:#292640}
+button,input{font:inherit}
+.layout{display:flex;min-height:100vh}
+aside{width:230px;background:white;padding:25px 15px;border-left:1px solid #eee}
+.logo{font-size:24px;font-weight:bold;color:#8174ed;margin:10px}
+nav{margin-top:35px}
+nav button{display:block;width:100%;padding:14px;text-align:right;border:0;background:none;border-radius:12px;margin:5px 0;color:#777;cursor:pointer}
+nav button.active,nav button:hover{background:#eeeaff;color:#7567e9}
+main{flex:1;padding:30px;min-width:0}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+h1{font-size:25px}
+.panel{background:white;border-radius:20px;padding:22px;margin-bottom:20px;box-shadow:0 5px 25px #32266b0b}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.stat{background:white;padding:20px;border-radius:17px}
+.stat b{display:block;font-size:28px;color:#8174ed;margin-top:10px}
+.page{display:none;animation:show .3s}
+.page.active{display:block}
+@keyframes show{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+input{padding:12px;border:1px solid #e4e0f5;border-radius:10px;width:100%;outline:none}
+.btn{background:#8174ed;color:white;border:0;padding:12px 18px;border-radius:11px;cursor:pointer}
+.chat{height:390px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:10px 0}
+.message{padding:12px 15px;border-radius:15px;max-width:85%;line-height:1.7;white-space:pre-wrap}
+.user{background:#8174ed;color:white;align-self:flex-start}
+.ai{background:#f0edff;align-self:flex-end;color:#393452}
+.chatbar{display:flex;gap:8px;align-items:center}
+.chatbar input{flex:1}
+.upload{background:#eeeaff;color:#7567e9;padding:12px;border-radius:10px;cursor:pointer}
+table{width:100%;border-collapse:collapse}
+td,th{border:1px solid #eee;padding:12px;text-align:center}
+th{background:#eeeaff;color:#7567e9}
+.task{padding:12px;border-bottom:1px solid #eee;display:flex;gap:10px}
+.task input{width:auto}
+@media(max-width:700px){
+ aside{width:65px;padding:10px 5px}
+ .logo{font-size:18px;margin:8px 0}
+ nav button{font-size:0;text-align:center;padding:15px 3px}
+ nav button::first-letter{font-size:19px}
+ main{padding:15px}
+ .stats{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+<div class="logo">✦ MyLife</div>
+<nav>
+<button class="active" onclick="page('home',this)">🏠 الرئيسية</button>
+<button onclick="page('tasks',this)">✅ المهام</button>
+<button onclick="page('schedule',this)">📅 الجداول</button>
+<button onclick="page('ai',this)">🤖 MyLife AI</button>
+</nav>
+</aside>
+<main>
+<header><div><h1 id="heading">الرئيسية</h1><small id="date"></small></div></header>
+
+<section id="home" class="page active">
+<div class="panel">
+<h2>أهلاً بيك في MyLife AI 👋</h2>
+<p>نظم يومك، تابع مهامك، وخلي الذكاء الاصطناعي يساعدك.</p>
+<button class="btn" onclick="page('ai',document.querySelectorAll('nav button')[3])">تحدث مع AI</button>
+</div>
+<div class="stats">
+<div class="stat">كل المهام<b id="total">0</b></div>
+<div class="stat">المكتملة<b id="completed">0</b></div>
+<div class="stat">نسبة الإنجاز<b id="percent">0%</b></div>
+</div>
+</section>
+
+<section id="tasks" class="page">
+<div class="panel">
+<h2>مهامي</h2>
+<div style="display:flex;gap:8px">
+<input id="taskInput" placeholder="اكتب مهمة جديدة">
+<button class="btn" onclick="addTask()">إضافة</button>
+</div>
+<div id="taskList"></div>
+</div>
+</section>
+
+<section id="schedule" class="page">
+<div class="panel">
+<h2>جدولي الأسبوعي</h2>
+<div style="overflow:auto">
+<table id="scheduleTable"></table>
+</div>
+<p>اضغط مرتين على الخلية لتعديلها، واضغط مرة لتحديدها كمكتملة.</p>
+</div>
+</section>
+
+<section id="ai" class="page">
+<div class="panel">
+<h2>🤖 MyLife AI</h2>
+<p>مساعدك الذكي لتنظيم الموقع والإجابة عن أسئلتك.</p>
+<div class="chat" id="chat">
+<div class="message ai">أهلاً بيك! أنا MyLife AI. ابعتلي سؤالك أو صورة الجدول اللي عايز تعمله. ✨</div>
+</div>
+<div class="chatbar">
+<label class="upload" title="إرسال صورة">📷<input type="file" id="imageInput" accept="image/*" hidden onchange="chooseImage(event)"></label>
+<input id="chatInput" placeholder="اكتب رسالتك هنا..." onkeydown="if(event.key==='Enter')sendMessage()">
+<button class="btn" onclick="sendMessage()">إرسال</button>
+</div>
+<div id="imageStatus" style="font-size:12px;color:#8174ed;margin-top:8px"></div>
+</div>
+</section>
+</main>
+</div>
+<script>
+let tasks=JSON.parse(localStorage.getItem('ml_tasks')||'[]');
+let cells=JSON.parse(localStorage.getItem('ml_cells')||'{}');
+let chosenImage=null;
+function persist(){
+ localStorage.setItem('ml_tasks',JSON.stringify(tasks));
+ localStorage.setItem('ml_cells',JSON.stringify(cells));
+ update();
+}
+function page(id,btn){
+ document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+ if(btn)btn.classList.add('active');
+ document.getElementById('heading').textContent={home:'الرئيسية',tasks:'المهام',schedule:'الجداول',ai:'MyLife AI'}[id];
+}
+function addTask(){
+ let x=document.getElementById('taskInput');
+ if(!x.value.trim())return;
+ tasks.push({text:x.value.trim(),done:false});x.value='';persist();renderTasks();
+}
+function renderTasks(){
+ document.getElementById('taskList').innerHTML=tasks.map((t,i)=>`<div class="task"><input type="checkbox" ${t.done?'checked':''} onchange="tasks[${i}].done=this.checked;persist();renderTasks()"><span style="${t.done?'text-decoration:line-through;color:#999':''}">${escapeText(t.text)}</span><button onclick="tasks.splice(${i},1);persist();renderTasks()" style="margin-right:auto;border:0;background:none;color:#d66">✕</button></div>`).join('');
+}
+function escapeText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function update(){
+ let done=tasks.filter(t=>t.done).length;
+ document.getElementById('total').textContent=tasks.length;
+ document.getElementById('completed').textContent=done;
+ document.getElementById('percent').textContent=(tasks.length?Math.round(done/tasks.length*100):0)+'%';
+}
+function renderSchedule(){
+ let days=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+ let subjects=['المادة الأولى','المادة الثانية','المادة الثالثة','المادة الرابعة'];
+ let html='<tr><th>اليوم</th>'+subjects.map(s=>'<th>'+s+'</th>').join('')+'</tr>';
+ days.forEach((d,i)=>{
+ html+='<tr><th>'+d+'</th>';
+ subjects.forEach((s,j)=>{
+ let k=i+'-'+j;
+ html+=`<td ondblclick="editCell('${k}')" onclick="this.style.background=cells['${k}']?'':'#d9f5e9';cells['${k}']=!cells['${k}'];localStorage.setItem('ml_cells',JSON.stringify(cells))">${cells[k]?'✓':''}</td>`;
+ });
+ html+='</tr>';
+ });
+ document.getElementById('scheduleTable').innerHTML=html;
+}
+function editCell(k){
+ let v=prompt('اكتب محتوى الخلية');
+ if(v!==null){cells[k]=v;localStorage.setItem('ml_cells',JSON.stringify(cells));renderSchedule()}
+}
+function chooseImage(e){
+ const file=e.target.files[0];if(!file)return;
+ chosenImage=file;
+ document.getElementById('imageStatus').textContent='تم اختيار الصورة: '+file.name+' — ابعت رسالة معها لتحليلها.';
+}
+function addMessage(text,type){
+ const d=document.createElement('div');d.className='message '+type;d.textContent=text;
+ document.getElementById('chat').appendChild(d);
+ document.getElementById('chat').scrollTop=999999;
+}
+async function sendMessage(){
+ const input=document.getElementById('chatInput');
+ const text=input.value.trim();
+ if(!text&&!chosenImage)return;
+ addMessage(text+(chosenImage?' 📷 '+chosenImage.name:''),'user');
+ input.value='';
+ addMessage('واجهة الذكاء الاصطناعي جاهزة، لكن يلزم ربط خدمة AI الآمنة على السيرفر قبل تفعيل الردود وتحليل الصور.','ai');
+ chosenImage=null;
+ document.getElementById('imageStatus').textContent='';
+ document.getElementById('imageInput').value='';
+}
+document.getElementById('date').textContent=new Date().toLocaleDateString('ar-EG',{dateStyle:'full'});
+renderTasks();renderSchedule();update();
+</script>
+</body>
+</html>
