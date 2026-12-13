@@ -48,13 +48,11 @@ td{cursor:pointer}
 .auth-gate{position:fixed;inset:0;background:#f4f2ff;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
 .auth-card{background:white;width:100%;max-width:420px;padding:30px;border-radius:22px;box-shadow:0 10px 40px #32266b18}
 .auth-card h2{color:#8174ed;margin-top:0}
-.auth-card input{margin:7px 0 13px}
-.auth-actions{display:flex;gap:10px;flex-wrap:wrap}
-.auth-actions button{flex:1}
+.auth-actions button{width:100%}
 .auth-message{font-size:13px;line-height:1.7;margin-top:14px;color:#7567e9}
 .user-area{display:flex;align-items:center;gap:10px}
 .user-email{font-size:12px;color:#777;max-width:180px;overflow-wrap:anywhere}
-.logout{border:0;background:#eeeaff;color:#7567e9;padding:10px;border-radius:10px}
+.logout{border:0;background:#eeeaff;color:#7567ed;padding:10px;border-radius:10px}
 @media(max-width:700px){
  aside{width:65px;padding:10px 5px}
  .logo{font-size:18px;margin:8px 0}
@@ -72,25 +70,20 @@ td{cursor:pointer}
 
 <body>
 
-<!-- تسجيل الدخول -->
+<!-- تسجيل الدخول بجوجل -->
 <div class="auth-gate" id="authGate">
   <div class="auth-card">
     <h2>✦ MyLife AI</h2>
-    <p>سجّل دخولك عشان تبدأ تنظم حياتك مع مساعدك الذكي.</p>
+    <p>أهلاً بيك! سجّل دخولك بحساب Google عشان تبدأ تنظم حياتك.</p>
 
-    <label>البريد الإلكتروني</label>
-    <input id="authEmail" type="email" placeholder="example@email.com">
-
-    <label>كلمة المرور</label>
-    <input id="authPassword" type="password" placeholder="8 أحرف على الأقل">
-
-    <div class="auth-actions">
-      <button class="btn" id="loginBtn" onclick="signIn()">تسجيل الدخول</button>
-      <button class="btn" id="signupBtn" onclick="signUp()" style="background:#a69cf5">إنشاء حساب</button>
-    </div>
+    <button class="btn" id="googleBtn"
+      onclick="signInWithGoogle()"
+      style="width:100%;margin-top:15px;background:#4285f4">
+      🌐 المتابعة باستخدام Google
+    </button>
 
     <div class="auth-message" id="authMessage">
-      لو دي أول مرة تستخدم الموقع، اختار إنشاء حساب.
+      تسجيل دخول آمن باستخدام حساب Google.
     </div>
   </div>
 </div>
@@ -191,84 +184,56 @@ let cells = {};
 let chosenImage = null;
 let chatHistory = [];
 let sending = false;
+let sessionStartedFor = null;
 
 // مفاتيح البيانات الخاصة بكل مستخدم
 function taskStorageKey(){
   return currentUser ? "ml_tasks_" + currentUser.id : "ml_tasks";
 }
+
 function cellStorageKey(){
   return currentUser ? "ml_cells_" + currentUser.id : "ml_cells";
 }
 
-// تسجيل حساب جديد
-async function signUp(){
-  const email = document.getElementById("authEmail").value.trim();
-  const password = document.getElementById("authPassword").value;
+// تسجيل الدخول باستخدام Google
+async function signInWithGoogle(){
   const msg = document.getElementById("authMessage");
+  const btn = document.getElementById("googleBtn");
 
-  if(!email || password.length < 8){
-    msg.textContent = "اكتب بريد إلكتروني صحيح وكلمة مرور من 8 أحرف على الأقل.";
-    return;
-  }
+  btn.disabled = true;
+  msg.textContent = "جاري تحويلك إلى Google...";
 
-  setAuthButtons(true);
-  msg.textContent = "جاري إنشاء الحساب...";
+  try{
+    const {error} = await db.auth.signInWithOAuth({
+      provider:"google",
+      options:{
+        redirectTo:window.location.origin + window.location.pathname
+      }
+    });
 
-  const {data,error} = await db.auth.signUp({email,password});
+    if(error) throw error;
 
-  setAuthButtons(false);
-
-  if(error){
-    msg.textContent = "تعذر إنشاء الحساب: " + error.message;
-    return;
-  }
-
-  if(data.session){
-    msg.textContent = "تم إنشاء الحساب بنجاح!";
-    await startUserSession(data.session);
-  }else{
-    msg.textContent = "تم إرسال رسالة تأكيد إلى بريدك الإلكتروني. افتح الرسالة وأكد حسابك، ثم ارجع وسجّل الدخول.";
-  }
-}
-
-// تسجيل الدخول
-async function signIn(){
-  const email = document.getElementById("authEmail").value.trim();
-  const password = document.getElementById("authPassword").value;
-  const msg = document.getElementById("authMessage");
-
-  if(!email || !password){
-    msg.textContent = "اكتب البريد الإلكتروني وكلمة المرور.";
-    return;
-  }
-
-  setAuthButtons(true);
-  msg.textContent = "جاري تسجيل الدخول...";
-
-  const {data,error} = await db.auth.signInWithPassword({email,password});
-
-  setAuthButtons(false);
-
-  if(error){
+  }catch(error){
     msg.textContent = "تعذر تسجيل الدخول: " + error.message;
-    return;
+    btn.disabled = false;
   }
-
-  await startUserSession(data.session);
-}
-
-function setAuthButtons(disabled){
-  document.getElementById("loginBtn").disabled = disabled;
-  document.getElementById("signupBtn").disabled = disabled;
 }
 
 // بدء جلسة المستخدم
 async function startUserSession(session){
   if(!session || !session.user) return;
 
+  // منع تشغيل الجلسة مرتين لنفس المستخدم
+  if(sessionStartedFor === session.user.id){
+    return;
+  }
+
+  sessionStartedFor = session.user.id;
   currentUser = session.user;
+
   document.getElementById("authGate").style.display = "none";
-  document.getElementById("userEmail").textContent = currentUser.email || "";
+  document.getElementById("userEmail").textContent =
+    currentUser.email || "حساب Google";
 
   loadUserData();
   renderTasks();
@@ -288,6 +253,7 @@ function loadUserData(){
   if(!localStorage.getItem(userTasksKey) && oldTasks){
     localStorage.setItem(userTasksKey,oldTasks);
   }
+
   if(!localStorage.getItem(userCellsKey) && oldCells){
     localStorage.setItem(userCellsKey,oldCells);
   }
@@ -295,6 +261,10 @@ function loadUserData(){
   try{
     tasks = JSON.parse(localStorage.getItem(userTasksKey) || "[]");
     cells = JSON.parse(localStorage.getItem(userCellsKey) || "{}");
+
+    if(!Array.isArray(tasks)) tasks = [];
+    if(typeof cells !== "object" || cells === null) cells = {};
+
   }catch{
     tasks = [];
     cells = {};
@@ -303,14 +273,25 @@ function loadUserData(){
 
 // تسجيل الخروج
 async function signOut(){
-  await db.auth.signOut();
+  const {error} = await db.auth.signOut();
+
+  if(error){
+    alert("تعذر تسجيل الخروج: " + error.message);
+    return;
+  }
+
   currentUser = null;
+  sessionStartedFor = null;
   tasks = [];
   cells = {};
   chatHistory = [];
+  chosenImage = null;
+
   document.getElementById("authGate").style.display = "flex";
   document.getElementById("authMessage").textContent = "تم تسجيل الخروج.";
+  document.getElementById("googleBtn").disabled = false;
   document.getElementById("userEmail").textContent = "";
+
   renderTasks();
   renderSchedule();
   update();
@@ -322,6 +303,7 @@ db.auth.onAuthStateChange((event,session)=>{
     startUserSession(session);
   }else if(event === "SIGNED_OUT"){
     currentUser = null;
+    sessionStartedFor = null;
     document.getElementById("authGate").style.display = "flex";
   }
 });
@@ -363,6 +345,11 @@ function persist(){
 
 // إضافة مهمة
 function addTask(){
+  if(!currentUser){
+    alert("سجّل الدخول أولاً.");
+    return;
+  }
+
   const input = document.getElementById("taskInput");
   if(!input.value.trim()) return;
 
@@ -402,6 +389,7 @@ function escapeText(s){
 // تحديث الإحصائيات
 function update(){
   const done = tasks.filter(t=>t.done).length;
+
   document.getElementById("total").textContent = tasks.length;
   document.getElementById("completed").textContent = done;
   document.getElementById("percent").textContent =
@@ -438,6 +426,7 @@ function renderSchedule(){
 
 function toggleCell(key){
   if(typeof cells[key] === "string") return;
+
   cells[key] = !cells[key];
   persist();
   renderSchedule();
@@ -493,6 +482,7 @@ function addMessage(text,type){
   const div = document.createElement("div");
   div.className = "message " + type;
   div.textContent = text;
+
   document.getElementById("chat").appendChild(div);
   document.getElementById("chat").scrollTop =
     document.getElementById("chat").scrollHeight;
@@ -514,16 +504,19 @@ async function sendMessage(){
   if(!text && !imageFile) return;
 
   const userText = text || "من فضلك حلل الصورة دي واشرح محتواها.";
+
   addMessage(userText + (imageFile ? " 📷 "+imageFile.name : ""),"user");
 
   input.value = "";
   chosenImage = null;
+
   document.getElementById("imageStatus").textContent = "";
   document.getElementById("imageInput").value = "";
 
   chatHistory.push({role:"user",content:userText});
 
   sending = true;
+
   const sendBtn = document.getElementById("sendBtn");
   sendBtn.disabled = true;
   sendBtn.textContent = "جاري الإرسال...";
@@ -551,6 +544,7 @@ async function sendMessage(){
     }
 
     const reply = data.reply || "لم أستطع إنشاء رد.";
+
     addMessage(reply,"ai");
     chatHistory.push({role:"assistant",content:reply});
 
@@ -558,6 +552,7 @@ async function sendMessage(){
     console.error(error);
     addMessage("حصلت مشكلة: "+error.message,"ai");
     chatHistory.pop();
+
   }finally{
     sending = false;
     sendBtn.disabled = false;
