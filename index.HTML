@@ -5,18 +5,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MyLife AI</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f4f2ff;color:#292640}
 button,input{font:inherit}
+button{cursor:pointer}
 .layout{display:flex;min-height:100vh}
 aside{width:230px;background:white;padding:25px 15px;border-left:1px solid #eee}
 .logo{font-size:24px;font-weight:bold;color:#8174ed;margin:10px}
 nav{margin-top:35px}
-nav button{display:block;width:100%;padding:14px;text-align:right;border:0;background:none;border-radius:12px;margin:5px 0;color:#777;cursor:pointer}
+nav button{display:block;width:100%;padding:14px;text-align:right;border:0;background:none;border-radius:12px;margin:5px 0;color:#777}
 nav button.active,nav button:hover{background:#eeeaff;color:#7567e9}
 main{flex:1;padding:30px;min-width:0}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;gap:10px}
 h1{font-size:25px}
 .panel{background:white;border-radius:20px;padding:22px;margin-bottom:20px;box-shadow:0 5px 25px #32266b0b}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
@@ -26,19 +28,33 @@ h1{font-size:25px}
 .page.active{display:block}
 @keyframes show{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 input{padding:12px;border:1px solid #e4e0f5;border-radius:10px;width:100%;outline:none}
-.btn{background:#8174ed;color:white;border:0;padding:12px 18px;border-radius:11px;cursor:pointer}
+input:focus{border-color:#8174ed}
+.btn{background:#8174ed;color:white;border:0;padding:12px 18px;border-radius:11px}
+.btn:disabled{opacity:.6;cursor:not-allowed}
 .chat{height:390px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:10px 0}
-.message{padding:12px 15px;border-radius:15px;max-width:85%;line-height:1.7;white-space:pre-wrap}
+.message{padding:12px 15px;border-radius:15px;max-width:85%;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .user{background:#8174ed;color:white;align-self:flex-start}
 .ai{background:#f0edff;align-self:flex-end;color:#393452}
 .chatbar{display:flex;gap:8px;align-items:center}
-.chatbar input{flex:1}
+.chatbar input{flex:1;min-width:0}
 .upload{background:#eeeaff;color:#7567e9;padding:12px;border-radius:10px;cursor:pointer}
 table{width:100%;border-collapse:collapse}
 td,th{border:1px solid #eee;padding:12px;text-align:center}
 th{background:#eeeaff;color:#7567e9}
-.task{padding:12px;border-bottom:1px solid #eee;display:flex;gap:10px}
+td{cursor:pointer}
+.task{padding:12px;border-bottom:1px solid #eee;display:flex;gap:10px;align-items:center}
 .task input{width:auto}
+.small-btn{border:0;background:none;color:#d66;margin-right:auto}
+.auth-gate{position:fixed;inset:0;background:#f4f2ff;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{background:white;width:100%;max-width:420px;padding:30px;border-radius:22px;box-shadow:0 10px 40px #32266b18}
+.auth-card h2{color:#8174ed;margin-top:0}
+.auth-card input{margin:7px 0 13px}
+.auth-actions{display:flex;gap:10px;flex-wrap:wrap}
+.auth-actions button{flex:1}
+.auth-message{font-size:13px;line-height:1.7;margin-top:14px;color:#7567e9}
+.user-area{display:flex;align-items:center;gap:10px}
+.user-email{font-size:12px;color:#777;max-width:180px;overflow-wrap:anywhere}
+.logout{border:0;background:#eeeaff;color:#7567e9;padding:10px;border-radius:10px}
 @media(max-width:700px){
  aside{width:65px;padding:10px 5px}
  .logo{font-size:18px;margin:8px 0}
@@ -46,146 +62,508 @@ th{background:#eeeaff;color:#7567e9}
  nav button::first-letter{font-size:19px}
  main{padding:15px}
  .stats{grid-template-columns:1fr}
+ header{align-items:flex-start}
+ .user-email{display:none}
+ .chatbar{flex-wrap:wrap}
+ .chatbar input{min-width:60%}
 }
 </style>
 </head>
+
 <body>
+
+<!-- تسجيل الدخول -->
+<div class="auth-gate" id="authGate">
+  <div class="auth-card">
+    <h2>✦ MyLife AI</h2>
+    <p>سجّل دخولك عشان تبدأ تنظم حياتك مع مساعدك الذكي.</p>
+
+    <label>البريد الإلكتروني</label>
+    <input id="authEmail" type="email" placeholder="example@email.com">
+
+    <label>كلمة المرور</label>
+    <input id="authPassword" type="password" placeholder="8 أحرف على الأقل">
+
+    <div class="auth-actions">
+      <button class="btn" id="loginBtn" onclick="signIn()">تسجيل الدخول</button>
+      <button class="btn" id="signupBtn" onclick="signUp()" style="background:#a69cf5">إنشاء حساب</button>
+    </div>
+
+    <div class="auth-message" id="authMessage">
+      لو دي أول مرة تستخدم الموقع، اختار إنشاء حساب.
+    </div>
+  </div>
+</div>
+
 <div class="layout">
 <aside>
-<div class="logo">✦ MyLife</div>
-<nav>
-<button class="active" onclick="page('home',this)">🏠 الرئيسية</button>
-<button onclick="page('tasks',this)">✅ المهام</button>
-<button onclick="page('schedule',this)">📅 الجداول</button>
-<button onclick="page('ai',this)">🤖 MyLife AI</button>
-</nav>
+  <div class="logo">✦ MyLife</div>
+  <nav>
+    <button class="active" onclick="page('home',this)">🏠 الرئيسية</button>
+    <button onclick="page('tasks',this)">✅ المهام</button>
+    <button onclick="page('schedule',this)">📅 الجداول</button>
+    <button onclick="page('ai',this)">🤖 MyLife AI</button>
+  </nav>
 </aside>
+
 <main>
-<header><div><h1 id="heading">الرئيسية</h1><small id="date"></small></div></header>
+<header>
+  <div>
+    <h1 id="heading">الرئيسية</h1>
+    <small id="date"></small>
+  </div>
+  <div class="user-area">
+    <span class="user-email" id="userEmail"></span>
+    <button class="logout" onclick="signOut()">خروج</button>
+  </div>
+</header>
 
 <section id="home" class="page active">
-<div class="panel">
-<h2>أهلاً بيك في MyLife AI 👋</h2>
-<p>نظم يومك، تابع مهامك، وخلي الذكاء الاصطناعي يساعدك.</p>
-<button class="btn" onclick="page('ai',document.querySelectorAll('nav button')[3])">تحدث مع AI</button>
-</div>
-<div class="stats">
-<div class="stat">كل المهام<b id="total">0</b></div>
-<div class="stat">المكتملة<b id="completed">0</b></div>
-<div class="stat">نسبة الإنجاز<b id="percent">0%</b></div>
-</div>
+  <div class="panel">
+    <h2>أهلاً بيك في MyLife AI 👋</h2>
+    <p>نظم يومك، تابع مهامك، وخلي الذكاء الاصطناعي يساعدك.</p>
+    <button class="btn" onclick="page('ai',document.querySelectorAll('nav button')[3])">تحدث مع AI</button>
+  </div>
+  <div class="stats">
+    <div class="stat">كل المهام<b id="total">0</b></div>
+    <div class="stat">المكتملة<b id="completed">0</b></div>
+    <div class="stat">نسبة الإنجاز<b id="percent">0%</b></div>
+  </div>
 </section>
 
 <section id="tasks" class="page">
-<div class="panel">
-<h2>مهامي</h2>
-<div style="display:flex;gap:8px">
-<input id="taskInput" placeholder="اكتب مهمة جديدة">
-<button class="btn" onclick="addTask()">إضافة</button>
-</div>
-<div id="taskList"></div>
-</div>
+  <div class="panel">
+    <h2>مهامي</h2>
+    <div style="display:flex;gap:8px">
+      <input id="taskInput" placeholder="اكتب مهمة جديدة">
+      <button class="btn" onclick="addTask()">إضافة</button>
+    </div>
+    <div id="taskList"></div>
+  </div>
 </section>
 
 <section id="schedule" class="page">
-<div class="panel">
-<h2>جدولي الأسبوعي</h2>
-<div style="overflow:auto">
-<table id="scheduleTable"></table>
-</div>
-<p>اضغط مرتين على الخلية لتعديلها، واضغط مرة لتحديدها كمكتملة.</p>
-</div>
+  <div class="panel">
+    <h2>جدولي الأسبوعي</h2>
+    <div style="overflow:auto">
+      <table id="scheduleTable"></table>
+    </div>
+    <p>اضغط مرتين على الخلية لتعديلها، واضغط مرة لتحديدها كمكتملة.</p>
+  </div>
 </section>
 
 <section id="ai" class="page">
-<div class="panel">
-<h2>🤖 MyLife AI</h2>
-<p>مساعدك الذكي لتنظيم الموقع والإجابة عن أسئلتك.</p>
-<div class="chat" id="chat">
-<div class="message ai">أهلاً بيك! أنا MyLife AI. ابعتلي سؤالك أو صورة الجدول اللي عايز تعمله. ✨</div>
-</div>
-<div class="chatbar">
-<label class="upload" title="إرسال صورة">📷<input type="file" id="imageInput" accept="image/*" hidden onchange="chooseImage(event)"></label>
-<input id="chatInput" placeholder="اكتب رسالتك هنا..." onkeydown="if(event.key==='Enter')sendMessage()">
-<button class="btn" onclick="sendMessage()">إرسال</button>
-</div>
-<div id="imageStatus" style="font-size:12px;color:#8174ed;margin-top:8px"></div>
-</div>
+  <div class="panel">
+    <h2>🤖 MyLife AI</h2>
+    <p>اسألني أي سؤال أو ابعت صورة جدول عشان أساعدك في فهمها.</p>
+    <div class="chat" id="chat">
+      <div class="message ai">أهلاً بيك! أنا MyLife AI. ابعتلي سؤالك أو صورة الجدول اللي عايز تفهمها. ✨</div>
+    </div>
+    <div class="chatbar">
+      <label class="upload" title="إرسال صورة">
+        📷
+        <input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp" hidden onchange="chooseImage(event)">
+      </label>
+      <input id="chatInput" placeholder="اكتب رسالتك هنا..." onkeydown="if(event.key==='Enter')sendMessage()">
+      <button class="btn" id="sendBtn" onclick="sendMessage()">إرسال</button>
+    </div>
+    <div id="imageStatus" style="font-size:12px;color:#8174ed;margin-top:8px"></div>
+  </div>
 </section>
 </main>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
-let tasks=JSON.parse(localStorage.getItem('ml_tasks')||'[]');
-let cells=JSON.parse(localStorage.getItem('ml_cells')||'{}');
-let chosenImage=null;
-function persist(){
- localStorage.setItem('ml_tasks',JSON.stringify(tasks));
- localStorage.setItem('ml_cells',JSON.stringify(cells));
- update();
+// إعدادات Supabase
+const SUPABASE_URL = "https://tklbuysklfeoirtffttg.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_IkOWgqcMf71D5N18LWyh9A_gGpcoO4N";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+let currentUser = null;
+let tasks = [];
+let cells = {};
+let chosenImage = null;
+let chatHistory = [];
+let sending = false;
+
+// مفاتيح البيانات الخاصة بكل مستخدم
+function taskStorageKey(){
+  return currentUser ? "ml_tasks_" + currentUser.id : "ml_tasks";
 }
+function cellStorageKey(){
+  return currentUser ? "ml_cells_" + currentUser.id : "ml_cells";
+}
+
+// تسجيل حساب جديد
+async function signUp(){
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const msg = document.getElementById("authMessage");
+
+  if(!email || password.length < 8){
+    msg.textContent = "اكتب بريد إلكتروني صحيح وكلمة مرور من 8 أحرف على الأقل.";
+    return;
+  }
+
+  setAuthButtons(true);
+  msg.textContent = "جاري إنشاء الحساب...";
+
+  const {data,error} = await db.auth.signUp({email,password});
+
+  setAuthButtons(false);
+
+  if(error){
+    msg.textContent = "تعذر إنشاء الحساب: " + error.message;
+    return;
+  }
+
+  if(data.session){
+    msg.textContent = "تم إنشاء الحساب بنجاح!";
+    await startUserSession(data.session);
+  }else{
+    msg.textContent = "تم إرسال رسالة تأكيد إلى بريدك الإلكتروني. افتح الرسالة وأكد حسابك، ثم ارجع وسجّل الدخول.";
+  }
+}
+
+// تسجيل الدخول
+async function signIn(){
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const msg = document.getElementById("authMessage");
+
+  if(!email || !password){
+    msg.textContent = "اكتب البريد الإلكتروني وكلمة المرور.";
+    return;
+  }
+
+  setAuthButtons(true);
+  msg.textContent = "جاري تسجيل الدخول...";
+
+  const {data,error} = await db.auth.signInWithPassword({email,password});
+
+  setAuthButtons(false);
+
+  if(error){
+    msg.textContent = "تعذر تسجيل الدخول: " + error.message;
+    return;
+  }
+
+  await startUserSession(data.session);
+}
+
+function setAuthButtons(disabled){
+  document.getElementById("loginBtn").disabled = disabled;
+  document.getElementById("signupBtn").disabled = disabled;
+}
+
+// بدء جلسة المستخدم
+async function startUserSession(session){
+  if(!session || !session.user) return;
+
+  currentUser = session.user;
+  document.getElementById("authGate").style.display = "none";
+  document.getElementById("userEmail").textContent = currentUser.email || "";
+
+  loadUserData();
+  renderTasks();
+  renderSchedule();
+  update();
+}
+
+// تحميل بيانات المستخدم
+function loadUserData(){
+  const oldTasks = localStorage.getItem("ml_tasks");
+  const oldCells = localStorage.getItem("ml_cells");
+
+  const userTasksKey = taskStorageKey();
+  const userCellsKey = cellStorageKey();
+
+  // نقل بيانات النسخة القديمة لأول حساب يستخدم الموقع
+  if(!localStorage.getItem(userTasksKey) && oldTasks){
+    localStorage.setItem(userTasksKey,oldTasks);
+  }
+  if(!localStorage.getItem(userCellsKey) && oldCells){
+    localStorage.setItem(userCellsKey,oldCells);
+  }
+
+  try{
+    tasks = JSON.parse(localStorage.getItem(userTasksKey) || "[]");
+    cells = JSON.parse(localStorage.getItem(userCellsKey) || "{}");
+  }catch{
+    tasks = [];
+    cells = {};
+  }
+}
+
+// تسجيل الخروج
+async function signOut(){
+  await db.auth.signOut();
+  currentUser = null;
+  tasks = [];
+  cells = {};
+  chatHistory = [];
+  document.getElementById("authGate").style.display = "flex";
+  document.getElementById("authMessage").textContent = "تم تسجيل الخروج.";
+  document.getElementById("userEmail").textContent = "";
+  renderTasks();
+  renderSchedule();
+  update();
+}
+
+// متابعة حالة تسجيل الدخول
+db.auth.onAuthStateChange((event,session)=>{
+  if(session && session.user){
+    startUserSession(session);
+  }else if(event === "SIGNED_OUT"){
+    currentUser = null;
+    document.getElementById("authGate").style.display = "flex";
+  }
+});
+
+// فحص الجلسة عند فتح الموقع
+(async function initialize(){
+  document.getElementById("date").textContent =
+    new Date().toLocaleDateString("ar-EG",{dateStyle:"full"});
+
+  const {data,error} = await db.auth.getSession();
+
+  if(!error && data.session){
+    await startUserSession(data.session);
+  }
+})();
+
+// التنقل بين الصفحات
 function page(id,btn){
- document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
- document.getElementById(id).classList.add('active');
- document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
- if(btn)btn.classList.add('active');
- document.getElementById('heading').textContent={home:'الرئيسية',tasks:'المهام',schedule:'الجداول',ai:'MyLife AI'}[id];
+  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+  if(btn) btn.classList.add("active");
+
+  document.getElementById("heading").textContent = {
+    home:"الرئيسية",
+    tasks:"المهام",
+    schedule:"الجداول",
+    ai:"MyLife AI"
+  }[id];
 }
+
+// حفظ البيانات
+function persist(){
+  localStorage.setItem(taskStorageKey(),JSON.stringify(tasks));
+  localStorage.setItem(cellStorageKey(),JSON.stringify(cells));
+  update();
+}
+
+// إضافة مهمة
 function addTask(){
- let x=document.getElementById('taskInput');
- if(!x.value.trim())return;
- tasks.push({text:x.value.trim(),done:false});x.value='';persist();renderTasks();
+  const input = document.getElementById("taskInput");
+  if(!input.value.trim()) return;
+
+  tasks.push({text:input.value.trim(),done:false});
+  input.value = "";
+  persist();
+  renderTasks();
 }
+
+// عرض المهام
 function renderTasks(){
- document.getElementById('taskList').innerHTML=tasks.map((t,i)=>`<div class="task"><input type="checkbox" ${t.done?'checked':''} onchange="tasks[${i}].done=this.checked;persist();renderTasks()"><span style="${t.done?'text-decoration:line-through;color:#999':''}">${escapeText(t.text)}</span><button onclick="tasks.splice(${i},1);persist();renderTasks()" style="margin-right:auto;border:0;background:none;color:#d66">✕</button></div>`).join('');
+  document.getElementById("taskList").innerHTML = tasks.map((t,i)=>`
+    <div class="task">
+      <input type="checkbox" ${t.done?"checked":""}
+        onchange="tasks[${i}].done=this.checked;persist();renderTasks()">
+      <span style="${t.done?"text-decoration:line-through;color:#999":""}">
+        ${escapeText(t.text)}
+      </span>
+      <button class="small-btn" onclick="deleteTask(${i})">✕</button>
+    </div>
+  `).join("");
 }
-function escapeText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function deleteTask(i){
+  if(!confirm("هل تريد حذف هذه المهمة؟")) return;
+  tasks.splice(i,1);
+  persist();
+  renderTasks();
+}
+
+function escapeText(s){
+  return String(s).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+// تحديث الإحصائيات
 function update(){
- let done=tasks.filter(t=>t.done).length;
- document.getElementById('total').textContent=tasks.length;
- document.getElementById('completed').textContent=done;
- document.getElementById('percent').textContent=(tasks.length?Math.round(done/tasks.length*100):0)+'%';
+  const done = tasks.filter(t=>t.done).length;
+  document.getElementById("total").textContent = tasks.length;
+  document.getElementById("completed").textContent = done;
+  document.getElementById("percent").textContent =
+    (tasks.length ? Math.round(done/tasks.length*100) : 0) + "%";
 }
+
+// إنشاء الجدول
 function renderSchedule(){
- let days=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
- let subjects=['المادة الأولى','المادة الثانية','المادة الثالثة','المادة الرابعة'];
- let html='<tr><th>اليوم</th>'+subjects.map(s=>'<th>'+s+'</th>').join('')+'</tr>';
- days.forEach((d,i)=>{
- html+='<tr><th>'+d+'</th>';
- subjects.forEach((s,j)=>{
- let k=i+'-'+j;
- html+=`<td ondblclick="editCell('${k}')" onclick="this.style.background=cells['${k}']?'':'#d9f5e9';cells['${k}']=!cells['${k}'];localStorage.setItem('ml_cells',JSON.stringify(cells))">${cells[k]?'✓':''}</td>`;
- });
- html+='</tr>';
- });
- document.getElementById('scheduleTable').innerHTML=html;
+  const days = ["السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة"];
+  const subjects = ["المادة الأولى","المادة الثانية","المادة الثالثة","المادة الرابعة"];
+
+  let html = "<tr><th>اليوم</th>" +
+    subjects.map(s=>"<th>"+s+"</th>").join("") + "</tr>";
+
+  days.forEach((day,i)=>{
+    html += "<tr><th>"+day+"</th>";
+
+    subjects.forEach((subject,j)=>{
+      const key = i+"-"+j;
+      const value = cells[key];
+
+      html += `<td ondblclick="editCell('${key}')"
+        onclick="toggleCell('${key}')"
+        style="${value===true?'background:#d9f5e9':''}">
+        ${value===true?"✓":escapeText(typeof value==="string"?value:"")}
+      </td>`;
+    });
+
+    html += "</tr>";
+  });
+
+  document.getElementById("scheduleTable").innerHTML = html;
 }
-function editCell(k){
- let v=prompt('اكتب محتوى الخلية');
- if(v!==null){cells[k]=v;localStorage.setItem('ml_cells',JSON.stringify(cells));renderSchedule()}
+
+function toggleCell(key){
+  if(typeof cells[key] === "string") return;
+  cells[key] = !cells[key];
+  persist();
+  renderSchedule();
 }
-function chooseImage(e){
- const file=e.target.files[0];if(!file)return;
- chosenImage=file;
- document.getElementById('imageStatus').textContent='تم اختيار الصورة: '+file.name+' — ابعت رسالة معها لتحليلها.';
+
+function editCell(key){
+  const oldValue = typeof cells[key] === "string" ? cells[key] : "";
+  const value = prompt("اكتب محتوى الخلية",oldValue);
+
+  if(value !== null){
+    cells[key] = value.trim();
+    persist();
+    renderSchedule();
+  }
 }
+
+// اختيار صورة
+function chooseImage(event){
+  const file = event.target.files[0];
+  if(!file) return;
+
+  const allowed = ["image/png","image/jpeg","image/webp"];
+
+  if(!allowed.includes(file.type)){
+    alert("اختار صورة بصيغة PNG أو JPG أو WEBP.");
+    event.target.value = "";
+    return;
+  }
+
+  if(file.size > 4 * 1024 * 1024){
+    alert("حجم الصورة كبير. اختار صورة أقل من 4 ميجابايت.");
+    event.target.value = "";
+    return;
+  }
+
+  chosenImage = file;
+  document.getElementById("imageStatus").textContent =
+    "تم اختيار الصورة: " + file.name;
+}
+
+// تحويل الصورة إلى صيغة يمكن إرسالها للسيرفر
+function fileToDataURL(file){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>resolve(reader.result);
+    reader.onerror = ()=>reject(new Error("تعذر قراءة الصورة."));
+    reader.readAsDataURL(file);
+  });
+}
+
+// إضافة رسالة للمحادثة
 function addMessage(text,type){
- const d=document.createElement('div');d.className='message '+type;d.textContent=text;
- document.getElementById('chat').appendChild(d);
- document.getElementById('chat').scrollTop=999999;
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = text;
+  document.getElementById("chat").appendChild(div);
+  document.getElementById("chat").scrollTop =
+    document.getElementById("chat").scrollHeight;
 }
+
+// إرسال الرسالة إلى Edge Function
 async function sendMessage(){
- const input=document.getElementById('chatInput');
- const text=input.value.trim();
- if(!text&&!chosenImage)return;
- addMessage(text+(chosenImage?' 📷 '+chosenImage.name:''),'user');
- input.value='';
- addMessage('واجهة الذكاء الاصطناعي جاهزة، لكن يلزم ربط خدمة AI الآمنة على السيرفر قبل تفعيل الردود وتحليل الصور.','ai');
- chosenImage=null;
- document.getElementById('imageStatus').textContent='';
- document.getElementById('imageInput').value='';
+  if(sending) return;
+
+  if(!currentUser){
+    addMessage("سجّل الدخول أولاً لاستخدام المساعد الذكي.","ai");
+    return;
+  }
+
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+  const imageFile = chosenImage;
+
+  if(!text && !imageFile) return;
+
+  const userText = text || "من فضلك حلل الصورة دي واشرح محتواها.";
+  addMessage(userText + (imageFile ? " 📷 "+imageFile.name : ""),"user");
+
+  input.value = "";
+  chosenImage = null;
+  document.getElementById("imageStatus").textContent = "";
+  document.getElementById("imageInput").value = "";
+
+  chatHistory.push({role:"user",content:userText});
+
+  sending = true;
+  const sendBtn = document.getElementById("sendBtn");
+  sendBtn.disabled = true;
+  sendBtn.textContent = "جاري الإرسال...";
+
+  try{
+    let imageData = null;
+
+    if(imageFile){
+      imageData = await fileToDataURL(imageFile);
+    }
+
+    const {data,error} = await db.functions.invoke("mylife-ai",{
+      body:{
+        messages:chatHistory,
+        image:imageData
+      }
+    });
+
+    if(error){
+      throw new Error(error.message || "تعذر الاتصال بخدمة الذكاء الاصطناعي.");
+    }
+
+    if(!data || !data.success){
+      throw new Error(data?.error || "لم يصل رد صحيح من السيرفر.");
+    }
+
+    const reply = data.reply || "لم أستطع إنشاء رد.";
+    addMessage(reply,"ai");
+    chatHistory.push({role:"assistant",content:reply});
+
+  }catch(error){
+    console.error(error);
+    addMessage("حصلت مشكلة: "+error.message,"ai");
+    chatHistory.pop();
+  }finally{
+    sending = false;
+    sendBtn.disabled = false;
+    sendBtn.textContent = "إرسال";
+  }
 }
-document.getElementById('date').textContent=new Date().toLocaleDateString('ar-EG',{dateStyle:'full'});
-renderTasks();renderSchedule();update();
 </script>
 </body>
 </html>
